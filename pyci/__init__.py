@@ -25,6 +25,8 @@ from pyci._pyci import add_hci, compute_enpt2
 from pyci.utility import make_senzero_integrals, reduce_senzero_integrals, spinize_rdms,spinize_rdms_1234,spin_free_rdms, spin_free_rdms_12
 from pyci.utility import odometer_one_spin, odometer_two_spin, non_redundant_spin_block_123, spin_free_rdms_123_new_version
 
+from pyci.utility import non_redundant_spin_block_12, non_redundant_spin_block_1234
+
 from pyci.excitation_ci import add_excitations
 from pyci.seniority_ci import add_seniorities
 from pyci.gkci import add_gkci
@@ -60,7 +62,9 @@ __all__ = [
     "spinize_rdms_1234",
     "spin_free_rdms",
     "spin_free_rdms_12",
+    "non_redundant_spin_block_12",
     "non_redundant_spin_block_123",
+    "non_redundant_spin_block_1234",
     "spin_free_rdms_123_new_version",
     "odometer_one_spin",
     "odometer_two_spin",
