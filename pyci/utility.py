@@ -15,6 +15,8 @@
 
 r"""PyCI utility module."""
 
+from itertools import combinations, permutations
+
 import numpy as np
 import pyci._pyci as pyci
 
@@ -22,6 +24,13 @@ __all__ = [
     "make_senzero_integrals",
     "reduce_senzero_integrals",
     "spinize_rdms",
+    "spinize_rdms_1234",
+    "non_redundant_spin_block_12",
+    "non_redundant_spin_block_123",
+    "non_redundant_spin_block_1234",
+    "spin_free_rdms",
+    "spin_free_rdms_12",
+    "spin_free_rdms_123_new_version",
     "odometer_one_spin",
     "odometer_two_spin",
 ]
@@ -150,9 +159,9 @@ def spinize_rdms(d1, d2):
     return rdm1, rdm2
 
 
-def spinize_rdms_1234(d1, d2, d3, d4, d5, d6, d7, flag='3RDM' ):
+def spinize_rdms_1234(d1, d2, d3, d4, d5, d6, d7, flag='3RDM'):
     r"""
-    Convert the DOCI matrices or FullCI RDM spin-blocks to full, generalized RDMs.
+    Convert compact DOCI matrices to full spin-orbital RDMs.
 
     Parameters
     ----------
@@ -169,7 +178,7 @@ def spinize_rdms_1234(d1, d2, d3, d4, d5, d6, d7, flag='3RDM' ):
     d6 : numpy.ndarray
        math: d_6 = \left<pqrr|pqss\right>
     d7 : numpy.ndarray
-       math: d_7 = \left<pprr|qqss\right>
+       math: d_7[p,q,r,s] = \left<ppqq|rrss\right>
     flag : ('3RDM' | '34RDM'), default='3RDM'
             RDM selection
     Returns
@@ -183,151 +192,76 @@ def spinize_rdms_1234(d1, d2, d3, d4, d5, d6, d7, flag='3RDM' ):
     rdm4 : numpy.ndarray or None
         Generalized four-particle RDM.
     """
-    if d1.ndim != 2:
-        raise TypeError('wfn must be a DOCI')
-    nbasis = d1.shape[1]
-    nspin = nbasis * 2
-    rdm1 = np.zeros((nspin, nspin), dtype=np.double)
-    rdm2 = np.zeros((nspin, nspin, nspin, nspin), dtype=np.double)
-    rdm4 = None
-    aa = rdm1[:nbasis, :nbasis]
-    bb = rdm1[nbasis:, nbasis:]
-    aaaa = rdm2[:nbasis, :nbasis, :nbasis, :nbasis]
-    bbbb = rdm2[nbasis:, nbasis:, nbasis:, nbasis:]
-    abab = rdm2[:nbasis, nbasis:, :nbasis, nbasis:]
-    baba = rdm2[nbasis:, :nbasis, nbasis:, :nbasis]
-    abba = rdm2[:nbasis, nbasis:, nbasis:, :nbasis]
-    baab = rdm2[nbasis:, :nbasis, :nbasis, nbasis:]
-    rdm3 = np.zeros((nspin, nspin, nspin, nspin,nspin,nspin), dtype=np.double)
-    aaaaaa = rdm3[:nbasis, :nbasis, :nbasis, :nbasis, :nbasis, :nbasis]
-    bbbbbb = rdm3[nbasis:, nbasis:, nbasis:, nbasis:, nbasis:, nbasis:]
-    bbabba = rdm3[nbasis:, nbasis:, :nbasis, nbasis:, nbasis:, :nbasis]
-    aabaab = rdm3[:nbasis, :nbasis, nbasis:, :nbasis, :nbasis, nbasis:]
-    abbabb = rdm3[:nbasis, nbasis:, nbasis:, :nbasis, nbasis:, nbasis:]
-    baabaa = rdm3[nbasis:, :nbasis, :nbasis, nbasis:, :nbasis, :nbasis]
-    if (flag =='34RDM') :
-        rdm4 = np.zeros((nspin, nspin, nspin, nspin, nspin, nspin, nspin, nspin), dtype=np.float64)
-        aaaaaaaa = rdm4[:nbasis, :nbasis, :nbasis, :nbasis, :nbasis, :nbasis, :nbasis, :nbasis]
-        bbbbbbbb = rdm4[nbasis:, nbasis:, nbasis:, nbasis:, nbasis:, nbasis:, nbasis:, nbasis:]
-        aaabaaab = rdm4[:nbasis, :nbasis, :nbasis, nbasis:, :nbasis, :nbasis, :nbasis, nbasis:]
-        bbbabbba = rdm4[nbasis:, nbasis:, nbasis:, :nbasis, nbasis:, nbasis:, nbasis:, :nbasis]
-        abbbabbb = rdm4[:nbasis, nbasis:, nbasis:, nbasis:, :nbasis, nbasis:, nbasis:, nbasis:]
-        baaabaaa = rdm4[nbasis:, :nbasis, :nbasis, :nbasis, nbasis:, :nbasis, :nbasis, :nbasis]
-        abababab = rdm4[:nbasis, nbasis:, :nbasis, nbasis:, :nbasis, nbasis:, :nbasis, nbasis:]
-        babababa = rdm4[nbasis:, :nbasis, nbasis:, :nbasis, nbasis:, :nbasis, nbasis:, :nbasis]
-    for p in range(nbasis):
-        aa[p, p] = d1[p, p]
-        bb[p, p] = d1[p, p]
-        for q in range(nbasis):
-            abab[p, p, q, q] += d1[p, q]
-            baba[p, p, q, q] += d1[p, q]
-            aaaa[p, q, p, q] += d2[p, q]
-            bbbb[p, q, p, q] += d2[p, q]
-            abab[p, q, p, q] += d2[p, q]
-            baba[p, q, p, q] += d2[p, q]
-            bbabba[p, q, q, p, q, q] += d2[p, q] 
-            aabaab[p, q, q, p, q, q] += d2[p, q] 
-            abbabb[p, p, q, p, p, q] += d2[p, q]
-            baabaa[p, p, q, p, p, q] += d2[p, q]
-            if (flag == '34RDM') :
-                abababab[p, p, q, q, p, p, q, q] += d2[p, q] 
-                babababa[q, q, p, p, q, q, p, p] += d2[p, q] 
-            for r in range(nbasis):               
-                bbabba[p, q, q, p, r, r] += d4[p, q, r] 
-                aabaab[p, q, q, p, r, r] += d4[p, q, r] 
-                abbabb[q, q, p, r, r, p] += d4[p, q, r]
-                baabaa[q, q, p, r, r, p] += d4[p, q, r]
-                aaaaaa[p, q, r, p, q, r] += d3[p, q, r]
-                bbbbbb[p, q, r, p, q, r] += d3[p, q, r]
-                bbabba[p, q, r, p, q, r] += d3[p, q, r]
-                aabaab[p, q, r, p, q, r] += d3[p, q, r]
-                if (flag == '34RDM') :
-                    abbbabbb[p, p, q, r, p, p, q, r] += 2*d3[p, q, r] 
-                    baaabaaa[p, p, q, r, p, p, q, r] += 2*d3[p, q, r] 
-                    aaabaaab[q, r, p, p, q, r, p, p] += d3[p, q, r]
-                    bbbabbba[q, r, p, p, q, r, p, p] += d3[p, q, r]
-                    abababab[p, p, q, r, p, p, q, r] += d3[p, q, r] 
-                    babababa[p, p, q, r, p, p, q, r] += d3[p, q, r] 
-                    abababab[q, r, p, p, q, r, p, p] += d3[p, q, r] 
-                    babababa[q, r, p, p, q, r, p, p] += d3[p, q, r]  
-                    abababab[p, p, q, q, p, p, r, r] += d4[p, q, r]  
-                    babababa[p, p, q, q, p, p, r, r] += d4[p, q, r] 
-                    abababab[q, q, p, p, r, r, p, p] += d4[p, q, r] 
-                    babababa[q, q, p, p, r, r, p, p] += d4[p, q, r] 
-                    for s in range(nbasis):
-                        aaaaaaaa[p, q, r, s, p, q, r, s] += d5[p, q, r, s]
-                        bbbbbbbb[p, q, r, s, p, q, r, s] += d5[p, q, r, s]
-                        aaabaaab[p, q, r, s, p, q, r, s] += d5[p, q, r, s]
-                        bbbabbba[p, q, r, s, p, q, r, s] += d5[p, q, r, s]
-                        abababab[p, q, r, s, p, q, r, s] += d5[p, q, r, s] 
-                        aaabaaab[p, q, r, r, p, q, s, s] += 2*d6[p, q, r, s]
-                        bbbabbba[p, q, r, r, p, q, s, s] += 2*d6[p, q, r, s]
-                        abababab[p, q, r, r, p, q, s, s] += d6[p, q, r, s]  
-                        babababa[p, q, r, r, p, q, s, s] += d6[p, q, r, s] 
-                        abbbabbb[r, r, p, q, s, s, p, q] += d6[p, q, r, s] 
-                        baaabaaa[r, r, p, q, s, s, p, q] += d6[p, q, r, s]
-                        abababab[r, r, p, q, s, s, p, q] += d6[p, q, r, s] 
-                        babababa[r, r, p, q, s, s, p, q] += d6[p, q, r, s]  
-                        abababab[p, p, q, q, r, r, s, s] += d7[p, q, r, s] 
-    rdm2 -= np.transpose(rdm2, axes=(1, 0, 2, 3))
-    rdm2 -= np.transpose(rdm2, axes=(0, 1, 3, 2))
-    rdm2 *= 0.5
-    rdm3 += np.einsum('pqrstu -> pqrust', rdm3)+\
-            np.einsum('pqrstu -> pqrtus', rdm3) 
-    rdm3 *= 1
-    rdm3 -= np.einsum('pqrstu -> pqrtsu', rdm3)
-    rdm3 += np.einsum('pqrstu -> rpqstu', rdm3)+\
-            np.einsum('pqrstu -> qrpstu', rdm3)
-    aaaaaa *= 1/3
-    bbbbbb *= 1/3
-    rdm3 -= np.einsum('pqrstu -> qprstu', rdm3)
-    rdm3 *= 0.5
-    if (flag == '34RDM') :
-        aaaaaaaa *= 1/12
-        bbbbbbbb *= 1/12
-        aaabaaab *= 1/3
-        bbbabbba *= 1/3
-        abbbabbb *= 1/3
-        baaabaaa *= 1/3
-        abababab *= 1/2
-        babababa *= 1/2
-        rdm4_copy=np.copy(rdm4)
-        rdm4 += np.einsum('pqrstuvw -> pqrstwuv', rdm4_copy)
-        rdm4 += np.einsum('pqrstuvw -> pqrstvwu', rdm4_copy)
-        rdm4 += np.einsum('pqrstuvw -> pqrsutwv', rdm4_copy)
-        rdm4 += np.einsum('pqrstuvw -> pqrsuvtw', rdm4_copy)
-        rdm4 += np.einsum('pqrstuvw -> pqrsuwvt', rdm4_copy)
-        rdm4 += np.einsum('pqrstuvw -> pqrsvtuw', rdm4_copy)
-        rdm4 += np.einsum('pqrstuvw -> pqrsvwtu', rdm4_copy)
-        rdm4 += np.einsum('pqrstuvw -> pqrsvuwt', rdm4_copy)
-        rdm4 += np.einsum('pqrstuvw -> pqrswtvu', rdm4_copy)
-        rdm4 += np.einsum('pqrstuvw -> pqrswutv', rdm4_copy)
-        rdm4 += np.einsum('pqrstuvw -> pqrswvut', rdm4_copy)
-        rdm4 *=1
-        del rdm4_copy
-        rdm4 -= np.einsum('pqrstuvw -> pqrsutvw', rdm4)
-        rdm4_copy=np.copy(rdm4)
-        rdm4 += np.einsum('pqrstuvw -> psqrtuvw', rdm4_copy) 
-        rdm4 += np.einsum('pqrstuvw -> prsqtuvw', rdm4_copy) 
-        rdm4 += np.einsum('pqrstuvw -> qpsrtuvw', rdm4_copy) 
-        rdm4 += np.einsum('pqrstuvw -> qrpstuvw', rdm4_copy) 
-        rdm4 += np.einsum('pqrstuvw -> qsrptuvw', rdm4_copy) 
-        rdm4 += np.einsum('pqrstuvw -> rpqstuvw', rdm4_copy) 
-        rdm4 += np.einsum('pqrstuvw -> rspqtuvw', rdm4_copy) 
-        rdm4 += np.einsum('pqrstuvw -> rqsptuvw', rdm4_copy) 
-        rdm4 += np.einsum('pqrstuvw -> sprqtuvw', rdm4_copy) 
-        rdm4 += np.einsum('pqrstuvw -> sqprtuvw', rdm4_copy) 
-        rdm4 += np.einsum('pqrstuvw -> srqptuvw', rdm4_copy)
-        del rdm4_copy
-        rdm4 -= np.einsum('pqrstuvw -> qprstuvw', rdm4)
-        rdm4 *= 0.5
-    return rdm1, rdm2, rdm3, rdm4
+    if flag not in ('3RDM', '34RDM'):
+        raise ValueError("flag must be '3RDM' or '34RDM'")
+    if flag == '34RDM':
+        blocks = non_redundant_spin_block_1234(d1, d2, d3, d4, d5, d6, d7)
+    else:
+        blocks = non_redundant_spin_block_123(d1, d2, d3, d4)
+    rdms = [_assemble_spin_blocks({1: blocks[0]}, full=True)]
+    for rank in range(2, 5 if flag == '34RDM' else 4):
+        mixed = blocks[rank - 1]
+        canonical = {rank: _all_alpha_block(mixed), rank - 1: mixed}
+        if rank == 4:
+            canonical[2] = blocks[4]
+        rdms.append(_assemble_spin_blocks(canonical, full=True))
+    if flag == '3RDM':
+        rdms.append(None)
+    return tuple(rdms)
 
-def spin_free_rdms(d1, d2, d3=None, d4=None, d5=None, d6=None, d7=None, flag= '3RDM'):
+
+def _all_alpha_block(mixed):
+    """Use the singlet spin identity on an alpha...alpha-beta block."""
+    rank = mixed.ndim // 2
+    result = mixed.copy()
+    for axis in range(rank - 1):
+        result -= mixed.swapaxes(axis, rank - 1)
+    return result
+
+
+def _permutation_sign(order):
+    """Return the fermionic sign of an axis permutation."""
+    return (-1) ** sum(x > y for i, x in enumerate(order) for y in order[i + 1:])
+
+
+def _assemble_spin_blocks(canonical, full=False):
+    """Expand canonical alpha-then-beta blocks, or sum matching spin sectors.
+    """
+    block = next(iter(canonical.values()))
+    rank = block.ndim // 2
+    nbasis = block.shape[0]
+    result = np.zeros(((2 if full else 1) * nbasis,) * (2 * rank))
+    for nalpha in range(rank + 1):
+        source = canonical[max(nalpha, rank - nalpha)]
+        # Under spin inversion, the source's leading indices become beta.
+        leading_spin = 0 if nalpha >= rank - nalpha else 1
+        nleading = max(nalpha, rank - nalpha)
+        patterns = []
+        for positions in combinations(range(rank), nleading):
+            spins = tuple(leading_spin if i in positions else 1 - leading_spin
+                          for i in range(rank))
+            grouped = tuple(i for i in range(rank) if spins[i] == leading_spin)
+            grouped += tuple(i for i in range(rank) if spins[i] != leading_spin)
+            order = tuple(grouped.index(i) for i in range(rank))
+            patterns.append((spins, order, _permutation_sign(order)))
+        for bra, left, left_sign in patterns:
+            if not full:
+                result += source.transpose(left + tuple(rank + i for i in left))
+                continue
+            for ket, right, right_sign in patterns:
+                slices = tuple(slice(spin * nbasis, (spin + 1) * nbasis)
+                               for spin in bra + ket)
+                view = source.transpose(left + tuple(rank + i for i in right))
+                if left_sign == right_sign:
+                    result[slices] = view
+                else:
+                    np.negative(view, out=result[slices])
+    return result
+
+
+def non_redundant_spin_block_12(d1, d2):
     r"""
-
-    Wrapper of spinze_rdms function that sums over the spin degree of freedom 
-    to obtain spinless rdms.
+    Return the independent aa and abab DOCI spin blocks.
 
     Parameters
     ----------
@@ -335,91 +269,164 @@ def spin_free_rdms(d1, d2, d3=None, d4=None, d5=None, d6=None, d7=None, flag= '3
        math: d_1 = \left<pp|qq\right>
     d2 : numpy.ndarray
        math: d_2 = \left<pq|pq\right>
-    d3 : numpy.ndarray, default = None
-       math: d_3 = \left<pqr|pqr\right>
-    d4 : numpy.ndarray, default = None
-       math: d_4 = \left<pqq|prr\right>
-    d5 : numpy.ndarray, default = None
-       math: d_5 = \left<pqrs|pqrs\right>
-    d6 : numpy.ndarray, default = None
-       math: d_6 = \left<pqrr|pqss\right>
-    d7 : numpy.ndarray, default = None
-       math: d_7 = \left<pprr|qqss\right>
-    flag : ('3RDM' | '34RDM'), default='3RDM'
-            RDM selection
-    Returns  
+    Returns
     -------
-    rdm1 : numpy.ndarray
-        Spin traced one-particle RDM.
-    rdm2 : numpy.ndarray
-        Spin traced two-particle RDM.
-    rdm3 : numpy.ndarray
-        Spin traced three-particle RDM.
-    rdm4 : numpy.ndarray or None
-        Spin traced four-particle RDM.
+    aa : numpy.ndarray
+        all-alpha spin-block of one-particle RDM.
+    abab : numpy.ndarray
+        Mixed spin-block of two-particle RDM.
     """
+    if d1.ndim != 2:
+        raise TypeError('wfn must be a DOCI')
     nbasis = d1.shape[1]
-    if d1.ndim == 2:
-    # DOCI matrices
-        rdm1_sf = np.zeros((nbasis, nbasis), dtype=np.double)
-        rdm2_sf = np.zeros((nbasis, nbasis, nbasis, nbasis), dtype=np.double)
-        rdm3_sf = np.zeros((nbasis, nbasis, nbasis, nbasis, nbasis, nbasis), dtype=np.double)
-        rdm4_sf = None
-        rdm1, rdm2, rdm3, rdm4 = spinize_rdms_1234(d1, d2, d3, d4, d5, d6, d7, flag)
-        aa = rdm1[:nbasis, :nbasis]
-        bb = rdm1[nbasis:, nbasis:]
-        aaaa = rdm2[:nbasis, :nbasis, :nbasis, :nbasis]
-        bbbb = rdm2[nbasis:, nbasis:, nbasis:, nbasis:]
-        abab = rdm2[:nbasis, nbasis:, :nbasis, nbasis:]
-        baba = rdm2[nbasis:, :nbasis, nbasis:, :nbasis]
-        aaaaaa= rdm3[:nbasis, :nbasis, :nbasis, :nbasis, :nbasis, :nbasis]
-        bbbbbb= rdm3[nbasis:, nbasis:, nbasis:, nbasis:, nbasis:, nbasis:]
-        bbabba= rdm3[nbasis:, nbasis:, :nbasis, nbasis:, nbasis:, :nbasis]
-        abbabb= rdm3[:nbasis, nbasis:, nbasis:, :nbasis, nbasis:, nbasis:]
-        babbab = rdm3[nbasis:, :nbasis, nbasis:, nbasis:, :nbasis, nbasis:]
-        aabaab = rdm3[:nbasis, :nbasis, nbasis:, :nbasis, :nbasis, nbasis:]
-        abaaba = rdm3[:nbasis, nbasis:, :nbasis, :nbasis, nbasis:, :nbasis]
-        baabaa = rdm3[nbasis:, :nbasis, :nbasis, nbasis:, :nbasis, :nbasis]
-        if (flag == '34RDM') :
-            rdm4_sf=np.zeros((nbasis, nbasis, nbasis, nbasis, nbasis, nbasis, nbasis, nbasis), dtype=np.double)
-            aaaaaaaa = rdm4[:nbasis, :nbasis, :nbasis, :nbasis, :nbasis, :nbasis, :nbasis, :nbasis]
-            bbbbbbbb = rdm4[nbasis:, nbasis:, nbasis:, nbasis:, nbasis:, nbasis:, nbasis:, nbasis:]
-            aaabaaab = rdm4[:nbasis, :nbasis, :nbasis, nbasis:, :nbasis, :nbasis, :nbasis, nbasis:]
-            bbbabbba = rdm4[nbasis:, nbasis:, nbasis:, :nbasis, nbasis:, nbasis:, nbasis:, :nbasis]
-            abbbabbb = rdm4[:nbasis, nbasis:, nbasis:, nbasis:, :nbasis, nbasis:, nbasis:, nbasis:]
-            baaabaaa = rdm4[nbasis:, :nbasis, :nbasis, :nbasis, nbasis:, :nbasis, :nbasis, :nbasis]
-            abababab = rdm4[:nbasis, nbasis:, :nbasis, nbasis:, :nbasis, nbasis:, :nbasis, nbasis:]
-            babababa = rdm4[nbasis:, :nbasis, nbasis:, :nbasis, nbasis:, :nbasis, nbasis:, :nbasis]
-            aabaaaba = rdm4[:nbasis, :nbasis, nbasis:, :nbasis, :nbasis, :nbasis, nbasis:, :nbasis]
-            bbabbbab = rdm4[nbasis:, nbasis:, :nbasis, nbasis:, nbasis:, nbasis:, :nbasis, nbasis:]
-            aabbaabb = rdm4[:nbasis, :nbasis, nbasis:, nbasis:, :nbasis, :nbasis, nbasis:, nbasis:]
-            bbaabbaa = rdm4[nbasis:, nbasis:, :nbasis, :nbasis, nbasis:, nbasis:, :nbasis, :nbasis]
-            abaaabaa = rdm4[:nbasis, nbasis:, :nbasis, :nbasis, :nbasis, nbasis:, :nbasis, :nbasis]
-            babbbabb = rdm4[nbasis:, :nbasis, nbasis:, nbasis:, nbasis:, :nbasis, nbasis:, nbasis:]
-            abbaabba = rdm4[:nbasis, nbasis:, nbasis:, :nbasis, :nbasis, nbasis:, nbasis:, :nbasis]
-            baabbaab = rdm4[nbasis:, :nbasis, :nbasis, nbasis:, nbasis:, :nbasis, :nbasis, nbasis:]
-        rdm1_sf = aa + bb
-        rdm2_sf = aaaa + abab+ baba+ bbbb
-        rdm3_sf = aaaaaa + bbbbbb + aabaab + abaaba + baabaa + bbabba + babbab + abbabb
-        if (flag == '34RDM') :
-            rdm4_sf =  aaaaaaaa + bbbbbbbb + aaabaaab + bbbabbba + abbbabbb + abbbabbb +baaabaaa \
-            + abababab + babababa + aabaaaba + bbabbbab + aabbaabb + bbaabbaa + abaaabaa + babbbabb \
-            + abbaabba + baabbaab
-        return (rdm1_sf, rdm2_sf, rdm3_sf, rdm4_sf)
+    aa =  np.zeros((nbasis, nbasis), dtype=np.double)
+    abab = np.zeros((nbasis, nbasis, nbasis, nbasis), dtype=np.double)
+    for p in range(nbasis):
+        aa[p, p] = d1[p, p]
+        for q in range(nbasis):
+            abab[p, p, q, q] += d1[p, q]
+            abab[p, q, p, q] += d2[p, q]
+    abab = 0.5* (abab + np.einsum('pqrs -> rspq',abab))
+    return aa, abab
+
+def non_redundant_spin_block_123(d1, d2, d3, d4):
+    r"""
+    Return the independent aa, abab and aabaab DOCI spin blocks.
+
+    Parameters
+    ----------
+    d1 : numpy.ndarray
+       math: d_1 = \left<pp|qq\right>
+    d2 : numpy.ndarray
+       math: d_2 = \left<pq|pq\right>
+    d3 : numpy.ndarray
+       math: d_3 = \left<pqr|pqr\right>
+    d4 : numpy.ndarray
+       math: d_4 = \left<pqq|prr\right>
+    Returns
+    -------
+    aa : numpy.ndarray
+        all-alpha spin-block of one-particle RDM.
+    abab : numpy.ndarray
+        Mixed spin-block of two-particle RDM.
+    aabaab : numpy.ndarray
+        Mixed spin-block of three-particle RDM.
+    """
+    if d1.ndim != 2:
+        raise TypeError('wfn must be a DOCI')
+    nbasis = d1.shape[1]
+    aa =  np.zeros((nbasis, nbasis), dtype=np.double)
+    abab = np.zeros((nbasis, nbasis, nbasis, nbasis), dtype=np.double)
+    aabaab = np.zeros((nbasis, nbasis, nbasis, nbasis,nbasis,nbasis), dtype=np.double)
+    for p in range(nbasis):
+        aa[p, p] = d1[p, p]
+        for q in range(nbasis):
+            abab[p, p, q, q] += d1[p, q]
+            abab[p, q, p, q] += d2[p, q]
+            aabaab[p, q, q, p, q, q] += d2[p, q] 
+            aabaab[q, p, q, q, p, q] += d2[p, q] 
+            aabaab[q, q, p, q, q, p] += d2[p, q] 
+            for r in range(nbasis):               
+                aabaab[p, q, q, p, r, r] += d4[p, q, r]
+                aabaab[q, p, q, r, p, r] += d4[p, q, r]
+                aabaab[q, q, p, r, r, p] += d4[p, q, r] 
+                aabaab[p, q, r, p, q, r] += d3[p, q, r]
+    abab = 0.5* (abab + np.einsum('pqrs -> rspq',abab))
+    aabaab[...] -= np.einsum('pqrstu -> qprstu', aabaab)
+    aabaab[...] -= np.einsum('pqrstu -> pqrtsu', aabaab)
+    aabaab *= 0.5
+    return aa, abab, aabaab
+
+def non_redundant_spin_block_1234(d1, d2, d3, d4, d5, d6, d7):
+    r"""Return DOCI blocks aa, abab, aabaab, aaabaaab and aabbaabb.
+    """
+    aa, abab, aabaab = non_redundant_spin_block_123(d1, d2, d3, d4)
+    nbasis = d1.shape[0]
+    aaabaaab = np.zeros((nbasis,) * 8, dtype=np.double)
+    aabbaabb = np.zeros_like(aaabaaab)
+    for p in range(nbasis):
+        for q in range(nbasis):
+            aabbaabb[p, q, p, q, p, q, p, q] += d2[p, q] / 2
+            for r in range(nbasis):
+                aaabaaab[p, q, r, r, p, q, r, r] += d3[p, q, r] / 2
+                aabbaabb[p, q, p, r, p, q, p, r] += d3[p, q, r]
+                aabbaabb[p, q, p, q, p, r, p, r] += d4[p, q, r]
+                for t in range(nbasis):
+                    aaabaaab[p, q, r, t, p, q, r, t] += d5[p, q, r, t] / 6
+                    aaabaaab[p, q, r, r, p, q, t, t] += d6[p, q, r, t] / 2
+                    aabbaabb[p, q, r, t, p, q, r, t] += d5[p, q, r, t] / 4
+                    aabbaabb[p, r, q, r, p, t, q, t] += d6[p, q, r, t]
+                    aabbaabb[p, q, p, q, r, t, r, t] += d7[p, q, r, t] / 4
+    # Unnormalized antisymmetrizers within each same-spin group. Seed factors
+    # above remove the multiplicity from equivalent spectator/pair orderings.
+    for axes in ((0, 1, 2), (4, 5, 6)):
+        seed = aaabaaab.copy()
+        aaabaaab.fill(0)
+        for perm in permutations(range(3)):
+            order = list(range(8))
+            for i, axis in enumerate(axes):
+                order[axis] = axes[perm[i]]
+            if _permutation_sign(perm) == 1:
+                aaabaaab += seed.transpose(order)
+            else:
+                aaabaaab -= seed.transpose(order)
+    for first, second in ((0, 1), (2, 3), (4, 5), (6, 7)):
+        aabbaabb -= aabbaabb.swapaxes(first, second)
+    return aa, abab, aabaab, aaabaaab, aabbaabb
+
+
+def spin_free_rdms_123_new_version(d1, d2, d3=None, d4=None, flag='12RDM'):
+    """Compatibility wrapper returning three entries (third is None for 12RDM)."""
+    if flag not in ('12RDM', '3RDM'):
+        raise ValueError("flag must be '12RDM' or '3RDM'")
+    result = spin_free_rdms(d1, d2, d3, d4, flag=flag)
+    return result[:3] if flag == '3RDM' else (*result, None)
+
+
+def spin_free_rdms(d1, d2=None, d3=None, d4=None, d5=None, d6=None, d7=None,
+                   flag='3RDM'):
+    r"""Return spin-traced RDMs directly from non-redundant spatial blocks.
+
+    FullCI spin-block inputs retain their two-entry return convention (or one
+    entry with '1RDM'). Indices follow the creation-then-annihilation convention.
+    """
+    if flag not in ('1RDM', '12RDM', '3RDM', '34RDM'):
+        raise ValueError("flag must be '1RDM', '12RDM', '3RDM' or '34RDM'")
+    if d1.ndim != 2:
+        rdm1 = d1[0] + d1[1]
+        if flag == '1RDM':
+            return (rdm1,)
+        if d2 is None:
+            raise ValueError('d2 is required')
+        return rdm1, d2[0] + d2[1] + d2[2] + d2[2].transpose(1, 0, 3, 2)
+    required = {'1RDM': (), '12RDM': (d2,), '3RDM': (d2, d3, d4),
+                '34RDM': (d2, d3, d4, d5, d6, d7)}
+    if any(matrix is None for matrix in required[flag]):
+        raise ValueError('Missing compact matrices required for ' + flag)
+    if flag == '1RDM':
+        return (2 * np.diag(np.diag(d1)),)
+    if flag == '34RDM':
+        blocks = non_redundant_spin_block_1234(d1, d2, d3, d4, d5, d6, d7)
+    elif flag == '3RDM':
+        blocks = non_redundant_spin_block_123(d1, d2, d3, d4)
     else:
-        # FullCI RDM spin-blocks
-        rdm1_sf = np.zeros((nbasis, nbasis), dtype=np.double)
-        rdm2_sf = np.zeros((nbasis, nbasis, nbasis, nbasis), dtype=np.double)
-        rdm1, rdm2 = spinize_rdms(d1, d2)
-        aa = rdm1[:nbasis, :nbasis]
-        bb = rdm1[nbasis:, nbasis:]
-        aaaa = rdm2[:nbasis, :nbasis, :nbasis, :nbasis]
-        bbbb = rdm2[nbasis:, nbasis:, nbasis:, nbasis:]
-        abab = rdm2[:nbasis, nbasis:, :nbasis, nbasis:]
-        baba = rdm2[nbasis:, :nbasis, nbasis:, :nbasis]
-        rdm1_sf = aa + bb
-        rdm2_sf = aaaa + abab + baba + bbbb
-        return (rdm1_sf, rdm2_sf)
+        blocks = non_redundant_spin_block_12(d1, d2)
+    result = [2 * blocks[0]]
+    for rank in range(2, {'12RDM': 3, '3RDM': 4, '34RDM': 5}[flag]):
+        mixed = blocks[rank - 1]
+        canonical = {rank: _all_alpha_block(mixed), rank - 1: mixed}
+        if rank == 4:
+            canonical[2] = blocks[4]
+        result.append(_assemble_spin_blocks(canonical))
+    if flag == '3RDM':
+        result.append(None)
+    return tuple(result)
+
+
+def spin_free_rdms_12(d1, d2):
+    """Return spin-traced one- and two-particle RDMs without spin expansion."""
+    return spin_free_rdms(d1, d2, flag='12RDM')
+
 
 def odometer_one_spin(wfn, cost, t, qmax):
     r"""

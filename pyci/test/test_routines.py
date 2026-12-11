@@ -798,3 +798,177 @@ def test_make_rdm_rdm2_two_up_one_dn():
     assert np.abs(abab[2, 2, 2, 0] - coeffs[5] * coeffs[3] - coeffs[6] * coeffs[8]) < 1e-5
     assert np.abs(abab[2, 2, 2, 1] - coeffs[5] * coeffs[4] - coeffs[8] * coeffs[7]) < 1e-5
     assert np.abs(abab[2, 2, 2, 2] - coeffs[8] ** 2.0 - coeffs[5] ** 2.0) < 1e-5
+
+
+def _doci_reference_block(wfn, coeffs, spins):
+    """Evaluate a block independently as overlaps of annihilated determinants."""
+    from itertools import product
+
+    nbasis = wfn.nbasis
+    rank = len(spins)
+    residuals = {}
+    for row, orbitals in enumerate(product(range(nbasis), repeat=rank)):
+        for occs, coeff in zip(wfn.to_occ_array(), coeffs):
+            bits = sum((1 << int(p)) | (1 << (int(p) + nbasis)) for p in occs)
+            amplitude = coeff
+            for p, spin in zip(orbitals, spins):
+                bit = 1 << (p + spin * nbasis)
+                if not bits & bit:
+                    break
+                amplitude *= (-1) ** (bits & (bit - 1)).bit_count()
+                bits ^= bit
+            else:
+                if bits not in residuals:
+                    residuals[bits] = np.zeros(nbasis ** rank)
+                residuals[bits][row] += amplitude
+    result = np.zeros((nbasis ** rank,) * 2)
+    for vector in residuals.values():
+        result += np.outer(vector, vector)
+    return result.reshape((nbasis,) * (2 * rank))
+
+
+@pytest.mark.parametrize('nbasis, nocc', [(2, 1), (4, 2), (4, 3), (4, 4), (5, 3)])
+def test_non_redundant_spin_blocks(nbasis, nocc):
+    wfn = pyci.doci_wfn(nbasis, nocc, nocc)
+    wfn.add_all_dets()
+    coeffs = np.random.default_rng(271).normal(size=len(wfn))
+    coeffs /= np.linalg.norm(coeffs)
+    compact = pyci.compute_rdms_1234(wfn, coeffs)
+    blocks = pyci.non_redundant_spin_block_1234(*compact)
+    for block, spins in zip(blocks, [(0,), (0, 1), (0, 0, 1),
+                                   (0, 0, 0, 1), (0, 0, 1, 1)]):
+        reference = _doci_reference_block(wfn, coeffs, spins)
+        npt.assert_allclose(block, reference, rtol=0, atol=1.0e-12)
+        rank = len(spins)
+        axes = tuple(range(rank, 2 * rank)) + tuple(range(rank))
+        npt.assert_allclose(block, block.transpose(axes), rtol=0, atol=1.0e-12)
+        for i in range(rank):
+            for j in range(i):
+                if spins[i] == spins[j]:
+                    npt.assert_allclose(block, -block.swapaxes(i, j), rtol=0, atol=1.0e-12)
+                    npt.assert_allclose(block, -block.swapaxes(rank + i, rank + j),
+                                        rtol=0, atol=1.0e-12)
+    aa, abab, aabaab, aaabaaab, aabbaabb = blocks
+    npt.assert_allclose(np.einsum('pqrspqrs', aaabaaab),
+                        nocc * nocc * (nocc - 1) * (nocc - 2), rtol=0, atol=1.0e-12)
+    npt.assert_allclose(np.einsum('pqrspqrs', aabbaabb),
+                        nocc ** 2 * (nocc - 1) ** 2, rtol=0, atol=1.0e-12)
+    npt.assert_allclose(np.einsum('ipqristu->pqrstu', aaabaaab),
+                        (nocc - 2) * aabaab, rtol=0, atol=1.0e-12)
+    npt.assert_allclose(np.einsum('pqristui->pqrstu', aabbaabb),
+                        (nocc - 1) * aabaab, rtol=0, atol=1.0e-12)
+    for actual, expected in zip(pyci.non_redundant_spin_block_12(*compact[:2]), blocks):
+        npt.assert_allclose(actual, expected, rtol=0, atol=1.0e-12)
+    for actual, expected in zip(pyci.non_redundant_spin_block_123(*compact[:4]), blocks):
+        npt.assert_allclose(actual, expected, rtol=0, atol=1.0e-12)
+
+
+@pytest.mark.parametrize('nbasis, nocc', [(3, 1), (3, 2), (3, 3), (4, 2)])
+def test_spin_free_and_spinize_rdms_1234(nbasis, nocc):
+    from itertools import product
+
+    wfn = pyci.doci_wfn(nbasis, nocc, nocc)
+    wfn.add_all_dets()
+    coeffs = np.random.default_rng(172).normal(size=len(wfn))
+    coeffs /= np.linalg.norm(coeffs)
+    compact = pyci.compute_rdms_1234(wfn, coeffs)
+    full = pyci.spinize_rdms_1234(*compact, flag='34RDM')
+    spin_free = pyci.spin_free_rdms(*compact, flag='34RDM')
+    for rank, (rdm, sf) in enumerate(zip(full, spin_free), 1):
+        reference = np.zeros_like(sf)
+        for spins in product((0, 1), repeat=rank):
+            block = _doci_reference_block(wfn, coeffs, spins)
+            slices = tuple(slice(spin * nbasis, (spin + 1) * nbasis) for spin in spins * 2)
+            npt.assert_allclose(rdm[slices], block, rtol=0, atol=1.0e-12)
+            reference += block
+        npt.assert_allclose(sf, reference, rtol=0, atol=1.0e-12)
+        for axis in range(rank - 1):
+            npt.assert_allclose(rdm, -rdm.swapaxes(axis, axis + 1), rtol=0, atol=1.0e-12)
+            npt.assert_allclose(rdm, -rdm.swapaxes(rank + axis, rank + axis + 1),
+                                rtol=0, atol=1.0e-12)
+        if rank > 1:
+            npt.assert_allclose(np.trace(sf, axis1=rank - 1, axis2=2 * rank - 1),
+                                (2 * nocc - rank + 1) * spin_free[rank - 2],
+                                rtol=0, atol=1.0e-12)
+            npt.assert_allclose(np.trace(rdm, axis1=rank - 1, axis2=2 * rank - 1),
+                                (2 * nocc - rank + 1) * full[rank - 2],
+                                rtol=0, atol=1.0e-12)
+
+
+def test_spin_free_rdms_flags(monkeypatch):
+    import pyci.utility as utility
+
+    wfn = pyci.doci_wfn(3, 2, 2)
+    wfn.add_all_dets()
+    coeffs = np.ones(len(wfn)) / np.sqrt(len(wfn))
+    compact = pyci.compute_rdms_1234(wfn, coeffs)
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError('Spin-free DOCI must not build spin-orbital RDMs')
+
+    monkeypatch.setattr(utility, 'spinize_rdms', forbidden)
+    monkeypatch.setattr(utility, 'spinize_rdms_1234', forbidden)
+    reference = pyci.spin_free_rdms(*compact, flag='34RDM')
+    for flag, count, inputs in [('1RDM', 1, 1), ('12RDM', 2, 2), ('3RDM', 3, 4)]:
+        result = pyci.spin_free_rdms(*compact[:inputs], flag=flag)
+        for actual, expected in zip(result[:count], reference):
+            npt.assert_allclose(actual, expected, rtol=0, atol=1.0e-12)
+        assert len(result) == (4 if flag == '3RDM' else count)
+        if flag == '3RDM':
+            assert result[3] is None
+    for actual, expected in zip(pyci.spin_free_rdms_12(*compact[:2]), reference):
+        npt.assert_allclose(actual, expected, rtol=0, atol=1.0e-12)
+    for flag in ('12RDM', '3RDM'):
+        result = pyci.spin_free_rdms_123_new_version(*compact[:4], flag=flag)
+        assert len(result) == 3
+        if flag == '12RDM':
+            assert result[2] is None
+    with pytest.raises(ValueError):
+        pyci.spin_free_rdms(*compact, flag='invalid')
+    with pytest.raises(ValueError):
+        pyci.spin_free_rdms(*compact[:2], flag='34RDM')
+
+
+def test_spin_free_rdms_fullci():
+    wfn = pyci.fullci_wfn(3, 2, 1)
+    wfn.add_all_dets()
+    coeffs = np.random.default_rng(21).normal(size=len(wfn))
+    coeffs /= np.linalg.norm(coeffs)
+    d1, d2 = pyci.compute_rdms(wfn, coeffs)
+    rdm1, rdm2 = pyci.spinize_rdms(d1, d2)
+    expected1 = rdm1[:3, :3] + rdm1[3:, 3:]
+    expected2 = (rdm2[:3, :3, :3, :3] + rdm2[3:, 3:, 3:, 3:]
+                 + rdm2[:3, 3:, :3, 3:] + rdm2[3:, :3, 3:, :3])
+    for result in (pyci.spin_free_rdms(d1, d2), pyci.spin_free_rdms_12(d1, d2)):
+        assert len(result) == 2
+        npt.assert_allclose(result[0], expected1, rtol=0, atol=1.0e-12)
+        npt.assert_allclose(result[1], expected2, rtol=0, atol=1.0e-12)
+    npt.assert_allclose(pyci.spin_free_rdms(d1, flag='1RDM')[0], expected1,
+                        rtol=0, atol=1.0e-12)
+
+
+@pytest.mark.parametrize(
+    'filename, nocc',
+    [
+        ('BH3', 4),
+        ('h8_fcidump', 4),
+        ('h6_sto_3g', 3),
+    ],
+)
+def test_spin_free_rdms_molecular_traces(filename, nocc):
+    ham = pyci.secondquant_op(datafile('{0:s}.fcidump'.format(filename)))
+    wfn = pyci.doci_wfn(ham.nbasis, nocc, nocc)
+    wfn.add_all_dets()
+    op = pyci.sparse_op(ham, wfn)
+    es, cs = op.solve(n=1, tol=1.0e-6)
+    compact = pyci.compute_rdms_1234(wfn, cs[0])
+    rdms = pyci.spin_free_rdms(*compact, flag='34RDM')
+    energy = ham.ecore + np.einsum('pq,pq', ham.one_mo, rdms[0])
+    energy += 0.5 * np.einsum('pqrs,pqrs', ham.two_mo, rdms[1])
+    npt.assert_allclose(energy, es[0], rtol=0, atol=1.0e-9)
+    npt.assert_allclose(np.trace(rdms[0]), 2 * nocc, rtol=0, atol=1.0e-9)
+    for rank in range(2, 5):
+        for axis in range(rank):
+            npt.assert_allclose(np.trace(rdms[rank - 1], axis1=axis, axis2=axis + rank),
+                                (2 * nocc - rank + 1) * rdms[rank - 2],
+                                rtol=0, atol=1.0e-9)
