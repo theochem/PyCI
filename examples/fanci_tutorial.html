@@ -498,7 +498,7 @@ document.write(`
 <span class="kn">from</span><span class="w"> </span><span class="nn">pyci.test</span><span class="w"> </span><span class="kn">import</span> <span class="n">datafile</span>
 
 <span class="c1"># System information</span>
-<span class="n">filename</span> <span class="o">=</span> <span class="n">datafile</span><span class="p">(</span><span class="s2">&quot;lih_sto6g.fcidump&quot;</span><span class="p">)</span>
+<span class="n">filename</span> <span class="o">=</span> <span class="n">datafile</span><span class="p">(</span><span class="s2">"lih_sto6g.fcidump"</span><span class="p">)</span>
 <span class="n">ham</span> <span class="o">=</span> <span class="n">pyci</span><span class="o">.</span><span class="n">hamiltonian</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span>
 <span class="n">e_dict</span> <span class="o">=</span> <span class="p">{}</span>
 </pre></div>
@@ -515,7 +515,7 @@ document.write(`
 <span class="n">hf_wfn</span> <span class="o">=</span> <span class="n">pyci</span><span class="o">.</span><span class="n">doci_wfn</span><span class="p">(</span><span class="n">ham</span><span class="o">.</span><span class="n">nbasis</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
 <span class="n">hf_wfn</span><span class="o">.</span><span class="n">add_hartreefock_det</span><span class="p">()</span>
 <span class="n">hf_op</span> <span class="o">=</span> <span class="n">pyci</span><span class="o">.</span><span class="n">sparse_op</span><span class="p">(</span><span class="n">ham</span><span class="p">,</span> <span class="n">hf_wfn</span><span class="p">)</span>
-<span class="n">e_dict</span><span class="p">[</span><span class="s2">&quot;HF&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">hf_op</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">n</span><span class="o">=</span><span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">ham</span><span class="o">.</span><span class="n">ecore</span>
+<span class="n">e_dict</span><span class="p">[</span><span class="s2">"HF"</span><span class="p">]</span> <span class="o">=</span> <span class="n">hf_op</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">n</span><span class="o">=</span><span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">ham</span><span class="o">.</span><span class="n">ecore</span>
 </pre></div>
 </div>
 </div>
@@ -531,7 +531,7 @@ document.write(`
 
 <span class="c1"># Make initial guess</span>
 <span class="n">ap1_params</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">ap1rog</span><span class="o">.</span><span class="n">nparam</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">pyci</span><span class="o">.</span><span class="n">c_double</span><span class="p">)</span>
-<span class="n">ap1_params</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">e_dict</span><span class="p">[</span><span class="s2">&quot;HF&quot;</span><span class="p">]</span>
+<span class="n">ap1_params</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">e_dict</span><span class="p">[</span><span class="s2">"HF"</span><span class="p">]</span>
 </pre></div>
 </div>
 </div>
@@ -542,7 +542,7 @@ document.write(`
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Optimize wavefunction</span>
 <span class="n">ap1rog_results</span> <span class="o">=</span> <span class="n">ap1rog</span><span class="o">.</span><span class="n">optimize</span><span class="p">(</span><span class="n">ap1_params</span><span class="p">,</span> <span class="n">use_jac</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="n">e_dict</span><span class="p">[</span><span class="s2">&quot;AP1roG&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">ap1rog_results</span><span class="o">.</span><span class="n">x</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+<span class="n">e_dict</span><span class="p">[</span><span class="s2">"AP1roG"</span><span class="p">]</span> <span class="o">=</span> <span class="n">ap1rog_results</span><span class="o">.</span><span class="n">x</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
 </pre></div>
 </div>
 </div>
@@ -564,7 +564,7 @@ document.write(`
 
 <span class="c1"># Optimize wavefunction</span>
 <span class="n">pccds_results</span> <span class="o">=</span> <span class="n">pccds</span><span class="o">.</span><span class="n">optimize</span><span class="p">(</span><span class="n">pccds_params</span><span class="p">,</span> <span class="n">use_jac</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-<span class="n">e_dict</span><span class="p">[</span><span class="s2">&quot;pCCD+S&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">pccds_results</span><span class="o">.</span><span class="n">x</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+<span class="n">e_dict</span><span class="p">[</span><span class="s2">"pCCD+S"</span><span class="p">]</span> <span class="o">=</span> <span class="n">pccds_results</span><span class="o">.</span><span class="n">x</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
 </pre></div>
 </div>
 </div>
@@ -576,9 +576,9 @@ document.write(`
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Print energies from various methods</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="s1">&#39;METHOD&#39;</span><span class="si">:</span><span class="s2">&gt;8s</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="s1">&#39;ENERGY&#39;</span><span class="si">:</span><span class="s2">&gt;16s</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'METHOD'</span><span class="si">:</span><span class="s2">&gt;8s</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="s1">'ENERGY'</span><span class="si">:</span><span class="s2">&gt;16s</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">energy</span> <span class="ow">in</span> <span class="n">e_dict</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">&gt;8s</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">energy</span><span class="si">:</span><span class="s2">&gt;16.9e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">&gt;8s</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">energy</span><span class="si">:</span><span class="s2">&gt;16.9e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
@@ -618,8 +618,8 @@ document.write(`
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># Validate the RDMs</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Number of electrons = </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">trace</span><span class="p">(</span><span class="n">rdm1</span><span class="p">)</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Number of pairs     = </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s1">&#39;pqpq&#39;</span><span class="p">,</span><span class="w"> </span><span class="n">rdm2</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">2.0</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Number of electrons = </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">trace</span><span class="p">(</span><span class="n">rdm1</span><span class="p">)</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Number of pairs     = </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s1">'pqpq'</span><span class="p">,</span><span class="w"> </span><span class="n">rdm2</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">2.0</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
