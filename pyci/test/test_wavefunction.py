@@ -18,6 +18,7 @@ from tempfile import NamedTemporaryFile
 
 import pytest
 
+import numpy as np
 import numpy.testing as npt
 
 from scipy.special import comb
@@ -180,3 +181,21 @@ def test_fullci_add_excited_dets(nbasis, nocc_up, nocc_dn):
     for i in range(wfn.nocc_up + wfn.nocc_dn + 1):
         wfn.add_excited_dets(i)
     assert len(wfn) == ndet
+
+
+@pytest.mark.parametrize(
+    "nbasis, nocc_up, nocc_dn", [(3, 2, 1), (8, 3, 3), (40, 2, 1), (64, 2, 1), (65, 2, 1)]
+)
+def test_genci_from_fullci(nbasis, nocc_up, nocc_dn):
+    wfn1 = pyci.fullci_wfn(nbasis, nocc_up, nocc_dn)
+    wfn1.add_hartreefock_det()
+    wfn1.add_excited_dets(1)
+    wfn1.add_excited_dets(2)
+    wfn2 = pyci.genci_wfn(wfn1)
+    assert len(wfn2) == len(wfn1)
+    # alpha orbitals keep their index; beta orbitals are shifted by nbasis
+    occs1 = wfn1.to_occ_array()
+    expected = np.concatenate([occs1[:, 0, :nocc_up], occs1[:, 1, :nocc_dn] + nbasis], axis=1)
+    npt.assert_array_equal(np.sort(wfn2.to_occ_array(), axis=1), np.sort(expected, axis=1))
+    for i, det in enumerate(wfn2.to_det_array()):
+        assert wfn2.index_det(det) == i
