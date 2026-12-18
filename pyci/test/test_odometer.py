@@ -77,3 +77,16 @@ def test_odometer_two_spin(fn, wfntype, occs, expected):
         wfn, ham = get_wfn(fn, wfntype, occs)
         odometer_two_spin(wfn, cost, 0, q_max)
         assert (wfn.to_occ_array() == expected[q_max]).all() == True
+
+
+@pytest.mark.parametrize("wfntype, occs", [("doci", (2, 2)), ("fullci", (2, 2))])
+def test_add_cost_matches_odometer(wfntype, occs):
+    fn = datafile("h4_sto3g.fcidump")
+    cost = get_cost(fn, wfntype, occs)
+    ref, _ = get_wfn(fn, wfntype, occs)
+    odometer = odometer_one_spin if wfntype == "doci" else odometer_two_spin
+    odometer(ref, cost, 0, 0.74)
+    wfn, _ = get_wfn(fn, wfntype, occs)
+    pyci.add_cost(wfn, cost, 0.74, t=0)
+    assert len(wfn) > 0
+    assert (wfn.to_occ_array() == ref.to_occ_array()).all()

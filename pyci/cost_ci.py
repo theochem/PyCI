@@ -48,8 +48,8 @@ def add_cost(wfn, cost, q_max, t=-0.5):
     """
     # Run odometer algorithm
     if isinstance(wfn, (pyci.doci_wfn, pyci.genci_wfn)):
-        odometer_one_spin(wfn, cost, q_max=q_max, t=t)
+        odometer_one_spin(wfn, cost, qmax=q_max, t=t)
     elif isinstance(wfn, pyci.fullci_wfn):
-        odometer_two_spin(wfn, cost, q_max=q_max, t=t)
+        odometer_two_spin(wfn, cost, qmax=q_max, t=t)
     else:
         raise TypeError(f"invalid `wfn` type `{type(wfn)}`; must be `pyci.wavefunction`")
