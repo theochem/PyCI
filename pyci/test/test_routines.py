@@ -972,3 +972,15 @@ def test_spin_free_rdms_molecular_traces(filename, nocc):
             npt.assert_allclose(np.trace(rdms[rank - 1], axis1=axis, axis2=axis + rank),
                                 (2 * nocc - rank + 1) * rdms[rank - 2],
                                 rtol=0, atol=1.0e-9)
+
+
+@pytest.mark.parametrize("nbasis, nocc_up, nocc_dn", [(3, 2, 1), (4, 3, 1), (4, 1, 1), (6, 3, 3)])
+def test_add_seniorities_spans_fullci(nbasis, nocc_up, nocc_dn):
+    wfn = pyci.fullci_wfn(nbasis, nocc_up, nocc_dn)
+    nocc = nocc_up + nocc_dn
+    smax = min(nocc, 2 * nbasis - nocc)
+    # all valid seniorities together give the FullCI space
+    pyci.add_seniorities(wfn, *range(nocc_up - nocc_dn, smax + 1, 2))
+    assert len(wfn) == comb(nbasis, nocc_up, exact=True) * comb(nbasis, nocc_dn, exact=True)
+    with pytest.raises(ValueError, match="invalid seniority"):
+        pyci.add_seniorities(wfn, smax + 2)
