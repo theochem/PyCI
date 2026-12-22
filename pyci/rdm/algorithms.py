@@ -63,7 +63,7 @@ class Dykstra(Projection):
         D: np.ndarray
             Optimal rdm that satisfies the given constraints
         """
-        X = [np.zeros(self.initial_guess) for i in range(len(self.constraints))]
+        X = [np.zeros_like(self.initial_guess) for i in range(len(self.constraints))]
         D = np.copy(self.initial_guess)
         norm = []
         for i in range (self.max_iterations):
@@ -72,10 +72,29 @@ class Dykstra(Projection):
                 D = projection(C)
                 X[j] = D - C
             norm.append(np.linalg.norm(D - self.initial_guess))
-            is_stop = self.alpha * abs(norm[i] - norm[i - 1]) + (1 - self.alpha) * norm[i] < self.eps
-            if is_stop:
+            if self._is_converged(norm):
                 break
         return D
+
+    def _is_converged(self, norm: list) -> bool:
+        r"""
+        Check the stopping criterion on the distances to the initial guess.
+
+        Parameters
+        ----------
+        norm : list
+            Distance to the initial guess after each iteration so far.
+
+        Returns
+        -------
+        bool
+            True if the iterations can stop. False while only one distance is known,
+            since there is no previous distance to compare it with.
+        """
+        if len(norm) < 2:
+            return False
+        change = abs(norm[-1] - norm[-2])
+        return self.alpha * change + (1 - self.alpha) * norm[-1] < self.eps
 
 class Neumann(Dykstra):
     
@@ -113,8 +132,7 @@ class Neumann(Dykstra):
             for projection in self.constraints:
                 D = projection(D)
             norm.append(np.linalg.norm(D - self.initial_guess))
-            is_stop = self.alpha * abs(norm[i] - norm[i - 1]) + (1 - self.alpha) * norm[i] < self.eps
-            if is_stop:
+            if self._is_converged(norm):
                 break
         return D
 
@@ -155,8 +173,7 @@ class Halpern(Dykstra):
                 gamma_new = projection(gamma_new)
             gamma_new=(1.0/(i+1))*self.initial_guess +(i/(i+1))*gamma_new
             norm.append(np.linalg.norm(gamma_new - self.initial_guess))
-            is_stop = self.alpha * abs(norm[i] - norm[i - 1]) + (1 - self.alpha) * norm[i] < self.eps
-            if is_stop:
+            if self._is_converged(norm):
                 break
         return gamma_new
 
