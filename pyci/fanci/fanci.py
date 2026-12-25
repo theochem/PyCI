@@ -343,13 +343,15 @@ class FanCI(metaclass=ABCMeta):
             del self._ci_op
             self._ci_op = None
 
-            # Generate new determinant indices from "S" space
+            # Generate new determinant indices from "S" space, with
+            # probability vector p_i = abs(c_i) / sum_j abs(c_j)
+            probs = np.abs(coeffs)
+            probs /= probs.sum()
             new_indices = np.random.choice(
                 self.sspace.shape[0],
                 size=nproj,
                 replace=False,
-                # Probability vector p_i = abs(c_i)
-                p=np.abs(coeffs),
+                p=probs,
             )
 
             # Make new FanCI wave function in-place
