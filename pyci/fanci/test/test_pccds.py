@@ -178,6 +178,23 @@ def test_pccds(nocc, system, nucnuc, e_hf, nproj, expected):
     # assert np.allclose(energy, expected)
 
 
+def test_pccds_optimize_stochastic():
+    # The overlaps are not normalized, so the sampling probabilities
+    # have to be rescaled before the second sample is drawn
+    ham = pyci.hamiltonian(datafile("h4_sto3g.fcidump"))
+    pccds = pCCDS(ham, 2, 2, norm_det=[(0, 1.0)])
+    params_guess = np.zeros(pccds.nparam, dtype=pyci.c_double)
+    params_guess[-1] = -2.0
+    np.random.seed(0)
+    results = pccds.optimize_stochastic(2, params_guess)
+    assert len(results) == 2
+    for occs, coeffs, params in results:
+        assert occs.shape[0] == coeffs.shape[0]
+        assert params.shape == (pccds.nparam,)
+        assert np.all(np.isfinite(coeffs))
+    assert len(results[1][0]) >= pccds.nproj
+
+
 def permanent(matrix: np.ndarray) -> float:
     r"""
     Compute the permanent of a square matrix using Glynn's algorithm.
