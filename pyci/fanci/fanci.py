@@ -670,7 +670,7 @@ def fill_wavefunction(wfn: pyci.wavefunction, nproj: int, fill: str) -> None:
     elif isinstance(wfn, (pyci.fullci_wfn, pyci.genci_wfn)):
         e_max = min(wfn.nocc, wfn.nvir)
         s_min = wfn.nocc_up - wfn.nocc_dn
-        s_max = min(wfn.nocc_up, wfn.nvir_up)
+        s_max = min(wfn.nocc, 2 * wfn.nbasis - wfn.nocc)
         connections = (1, 2)
     else:
         raise TypeError(f"invalid `wfn` type `{type(wfn)}`; must be `pyci.wavefunction`")
