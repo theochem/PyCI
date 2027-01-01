@@ -471,6 +471,30 @@ def test_run_hci(filename, wfn_type, occs, energy):
 
 
 @pytest.mark.parametrize(
+    "filename, occs", [("h4_sto3g", (2, 2)), ("lih_sto6g", (2, 2)), ("be_ccpvdz", (2, 2))]
+)
+def test_genci_matches_fullci(filename, occs):
+    ham = pyci.secondquant_op(datafile("{0:s}.fcidump".format(filename)))
+    # The same Hamiltonian in spin orbitals: alpha first, then beta
+    n = ham.nbasis
+    one_mo = np.kron(np.eye(2), ham.one_mo)
+    two_mo = np.zeros((2 * n,) * 4)
+    for s in (slice(0, n), slice(n, 2 * n)):
+        for t in (slice(0, n), slice(n, 2 * n)):
+            two_mo[s, t, s, t] = ham.two_mo
+    spin_ham = pyci.secondquant_op(ham.ecore, one_mo, two_mo)
+    wfn = pyci.fullci_wfn(n, *occs)
+    pyci.add_excitations(wfn, 0, 1, 2)
+    spin_wfn = pyci.genci_wfn(wfn)
+    assert spin_wfn.nvir == spin_wfn.nbasis - spin_wfn.nocc
+    results = []
+    for h, w in ((ham, wfn), (spin_ham, spin_wfn)):
+        es, cs = pyci.sparse_op(h, w).solve(n=1, tol=1.0e-9)
+        results.append((es[0], pyci.compute_enpt2(h, w, cs[0], es[0], 1.0e-6)))
+    npt.assert_allclose(results[1], results[0], rtol=0.0, atol=1.0e-7)
+
+
+@pytest.mark.parametrize(
     "filename, wfn_type, occs, energy",
     [
         ("he_ccpvqz", pyci.fullci_wfn, (1, 1), -2.903862702173526),

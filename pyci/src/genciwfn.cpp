@@ -26,7 +26,7 @@ GenCIWfn::GenCIWfn(GenCIWfn &&wfn) noexcept : OneSpinWfn(wfn) {
 GenCIWfn::GenCIWfn(const DOCIWfn &wfn) : GenCIWfn(FullCIWfn(wfn)) {
 }
 
-GenCIWfn::GenCIWfn(const FullCIWfn &wfn) : OneSpinWfn(wfn.nbasis * 2, wfn.nocc, 0) {
+GenCIWfn::GenCIWfn(const FullCIWfn &wfn) : GenCIWfn(wfn.nbasis * 2, wfn.nocc, 0) {
     ndet = wfn.ndet;
     dets.resize(wfn.ndet * nword);
     AlignedVector<long> occs(wfn.nocc);
@@ -46,23 +46,27 @@ GenCIWfn::GenCIWfn(const FullCIWfn &wfn) : OneSpinWfn(wfn.nbasis * 2, wfn.nocc, 
 GenCIWfn::GenCIWfn(const std::string &filename) : OneSpinWfn(filename) {
     if (nocc_dn)
         throw std::invalid_argument("nocc_dn != 0");
+    nvir = nvir_up;
 }
 
 GenCIWfn::GenCIWfn(const long nb, const long nu, const long nd) : OneSpinWfn(nb, nu, nd) {
     if (nocc_dn)
         throw std::invalid_argument("nocc_dn != 0");
+    nvir = nvir_up;
 }
 
 GenCIWfn::GenCIWfn(const long nb, const long nu, const long nd, const long n, const ulong *ptr)
     : OneSpinWfn(nb, nu, nd, n, ptr) {
     if (nocc_dn)
         throw std::invalid_argument("nocc_dn != 0");
+    nvir = nvir_up;
 }
 
 GenCIWfn::GenCIWfn(const long nb, const long nu, const long nd, const long n, const long *ptr)
     : OneSpinWfn(nb, nu, nd, n, ptr) {
     if (nocc_dn)
         throw std::invalid_argument("nocc_dn != 0");
+    nvir = nvir_up;
 }
 
 GenCIWfn::GenCIWfn(const long nb, const long nu, const long nd, const Array<ulong> array)
